@@ -43,6 +43,18 @@ init_config
 install_tools
 init_db
 
+# Hand `clod vm ...` to clodvm before global option parsing, which would consume its flags.
+if [[ "${1:-}" == "vm" ]]; then
+    shift
+    case "${1:-}" in
+        provision|inject-key|install-agent)
+            exec sudo "$(command -v clodvm)" "$@"
+            ;;
+        *)
+            exec clodvm "$@"
+            ;;
+    esac
+fi
 
 # Pre-parse global options so they take effect even on early-dispatched subcommands.
 # Unknown flags and positional args are preserved in $@ for subcommand parsers.

@@ -71,6 +71,7 @@ Commands:
   add, a            Add a project directory
   remove, rm        Remove a project
   migrate           Move database to XDG location
+  vm                Run clodvm VM manager commands
   help, h           Show help for a command
 
 VM layers (each builds on the previous):
@@ -328,6 +329,7 @@ dispatch_help() {
         list|ls|l)          show_help_command "list" "List memory budget, bases, instances, and projects." ;;
         status|st)          show_help_command "status" "Show sudo setting, layer states, and macOS image provenance." ;;
         migrate)            show_help_command "migrate" "Move database from legacy location to ~/.local/share/clodpod/" ;;
+        vm)                 show_help_command "vm <command> [args...]" "Run a clodvm command, e.g. 'clod vm list'. provision, inject-key and install-agent run via sudo. 'clod vm help' lists commands." ;;
         help|h)             show_help ;;
         *)                  show_help ;;
     esac

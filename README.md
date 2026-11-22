@@ -191,7 +191,7 @@ Both methods can be combined.
 
 ## Virtual machines and macOS versions
 
-ClodPod manages its virtual machines with `clodvm`, a small tool in `./clodvm` built on Apple's Virtualization framework. It is compiled from source on first run, which requires the Xcode Command Line Tools on the host (`xcode-select --install`). VMs are stored in `~/.local/share/clodpod/vms`.
+ClodPod manages its virtual machines with `clodvm`, a small tool in `./clodvm` built on Apple's Virtualization framework. It is compiled from source on first run, which requires the Xcode Command Line Tools on the host (`xcode-select --install`), and is called through `clod vm`, e.g. `clod vm list`. VMs are stored in `~/.local/share/clodpod/vms`.
 
 The first build downloads Apple's macOS restore image (IPSW, ~18 GB), installs macOS from it, and then sets up the `admin` user, autologin, and SSH by writing the VM disk offline, which asks for your sudo password once. By default ClodPod uses the latest macOS release supported by the host; to use another release, set MACOS_IPSW to an IPSW URL or a local `.ipsw` file when building the VM:
 
@@ -201,7 +201,7 @@ The guest macOS cannot be newer than the host's.
 
 The offline setup also installs a small guest agent (the `clodvm` binary itself, run by launchd) that lets the host shut the guest down without the shutdown confirmation dialog and shares plain-text clipboard between host and guest while the VM window is open. VMs built before the agent existed can get it while stopped:
 
-    sudo clodvm install-agent clodpod-xcode
+    clod vm install-agent clodpod-xcode
 
 Full Xcode is not preinstalled. Add it to a base with a profile install script, for example one running `brew install xcodes && xcodes install --latest`:
 
@@ -216,8 +216,8 @@ NOTE1: This value was empirically calculated (N=1) to leave plenty of memory for
 
 Optional virtual machine configuration (example):
 
-    clodvm set clodpod-xcode --cpu 8
-    clodvm set clodpod-xcode --memory "$(( $(sysctl -n hw.memsize) * 2 / 3 / 1024 / 1024 ))"
+    clod vm set clodpod-xcode --cpu 8
+    clod vm set clodpod-xcode --memory "$(( $(sysctl -n hw.memsize) * 2 / 3 / 1024 / 1024 ))"
 
 
 ## Add your own tools and configuration

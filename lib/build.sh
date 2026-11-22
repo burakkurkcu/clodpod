@@ -247,7 +247,7 @@ cmd_clone_base() {
     # could interrupt a session the user has live in the source base.
     local src_state
     src_state="$(get_vm_state "$src_vm")"
-    [[ "$src_state" == "stopped" ]] || abort "Error: source VM ($src_vm) must be stopped before cloning (current state: $src_state). Stop it via clodvm stop $src_vm or by exiting any live session."
+    [[ "$src_state" == "stopped" ]] || abort "Error: source VM ($src_vm) must be stopped before cloning (current state: $src_state). Stop it via clod vm stop $src_vm or by exiting any live session."
 
     info "Cloning base $src → $dst (APFS CoW; install.sh not re-run)"
     clone_vm "$src_vm" "$dst_vm"
@@ -259,7 +259,7 @@ cmd_clone_base() {
     info "  clod create <instance> --base $dst --dir ..."
     info ""
     info "To boot the new base directly (e.g. to inspect or modify it):"
-    info "  clodvm run $dst_vm              # normal boot"
-    info "  clodvm run --recovery $dst_vm   # recoveryOS (boot policy, csrutil, …)"
+    info "  clod vm run $dst_vm              # normal boot"
+    info "  clod vm run --recovery $dst_vm   # recoveryOS (boot policy, csrutil, …)"
 }
 
