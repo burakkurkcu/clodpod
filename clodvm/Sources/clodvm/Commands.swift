@@ -141,6 +141,33 @@ enum Commands {
         try disk.unmount()
     }
 
+    static func installAgent(_ arguments: [String]) throws {
+        let args = try Arguments(arguments)
+        let vm = try VMStore.existing(try args.positional(0, "install-agent <name>"))
+
+        let disk = try GuestDisk.mount(vm)
+        do {
+            try Agent.install(on: disk)
+        } catch {
+            try? disk.unmount()
+            throw error
+        }
+        try disk.unmount()
+    }
+
+    static func agent(_ arguments: [String]) throws {
+        let args = try Arguments(arguments)
+        let role = try args.positional(0, "agent shutdown|clipboard")
+        switch role {
+        case "shutdown":
+            Agent.shutdown()
+        case "clipboard":
+            Agent.clipboard()
+        default:
+            throw CLIError("unknown agent \(role), expected shutdown or clipboard")
+        }
+    }
+
     static func run(_ arguments: [String]) throws {
         let args = try Arguments(arguments, flags: ["--no-graphics", "--recovery"], options: ["--dir"])
         let vm = try VMStore.existing(try args.positional(0, "run <name> [--no-graphics] [--recovery] [--dir name:path]..."))

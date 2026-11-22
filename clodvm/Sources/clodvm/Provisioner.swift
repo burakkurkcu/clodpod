@@ -28,6 +28,7 @@ struct Provisioner {
         try configureAutologin()
         try enableSSH()
         try disableSleepAndLock()
+        try Agent.install(on: disk)
         if passwordlessSudo {
             try disk.write(
                 Data("\(username) ALL=(ALL) NOPASSWD: ALL\n".utf8),

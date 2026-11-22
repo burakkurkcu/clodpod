@@ -15,6 +15,8 @@ Commands:
          --authorized-keys <file> [--passwordless-sudo]
   inject-key <name> --user <name>      Replace a stopped guest user's authorized_keys (requires root)
          --authorized-keys <file>
+  install-agent <name>                 Install the guest agent (prompt-free shutdown, clipboard sharing)
+                                       into a stopped VM (requires root)
   run <name> [--no-graphics]           Run a VM in the foreground until it stops
          [--recovery] [--dir name:path]...
   stop <name>                          Shut down a running VM (forced after 30 seconds)
@@ -26,6 +28,7 @@ Commands:
   clone <source> <destination>         Copy-on-write clone of a stopped VM
   rename <name> <new-name>             Rename a stopped VM
   delete <name>                        Delete a stopped VM
+  agent shutdown|clipboard             Guest agent, started by launchd inside the VM
 """
 
 var arguments = Array(CommandLine.arguments.dropFirst())
@@ -45,6 +48,10 @@ do {
         try Commands.provision(arguments)
     case "inject-key":
         try Commands.injectKey(arguments)
+    case "install-agent":
+        try Commands.installAgent(arguments)
+    case "agent":
+        try Commands.agent(arguments)
     case "run":
         try Commands.run(arguments)
     case "stop":

@@ -199,6 +199,10 @@ The first build downloads Apple's macOS restore image (IPSW, ~18 GB), installs m
 
 The guest macOS cannot be newer than the host's.
 
+The offline setup also installs a small guest agent (the `clodvm` binary itself, run by launchd) that lets the host shut the guest down without the shutdown confirmation dialog and shares plain-text clipboard between host and guest while the VM window is open. VMs built before the agent existed can get it while stopped:
+
+    sudo clodvm install-agent clodpod-xcode
+
 Full Xcode is not preinstalled. Add it to a base with a profile install script, for example one running `brew install xcodes && xcodes install --latest`:
 
     clod build-base --install-script ./install-xcode.sh

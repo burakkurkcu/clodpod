@@ -2,21 +2,27 @@ import AppKit
 import Foundation
 import Virtualization
 
-final class Runner: NSObject, NSApplicationDelegate, NSWindowDelegate, VZVirtualMachineDelegate {
+final class Runner: NSObject, NSApplicationDelegate, NSWindowDelegate, VZVirtualMachineDelegate, VZVirtioSocketListenerDelegate {
     static let gracefulStopTimeout: TimeInterval = 30
 
     private let name: String
     private let machine: VZVirtualMachine
+    private let socketDevice: VZVirtioSocketDevice
     private let display: VMConfig.Display
     private let showWindow: Bool
     private let recovery: Bool
     private var window: NSWindow?
     private var signalSources: [DispatchSourceSignal] = []
     private var stopRequested = false
+    private var shutdownConnection: VZVirtioSocketConnection?
+    private var clipboardListener: VZVirtioSocketListener?
+    private var clipboardConnection: VZVirtioSocketConnection?
+    private var clipboardSync: ClipboardSync?
 
     init(name: String, configuration: VZVirtualMachineConfiguration, display: VMConfig.Display, showWindow: Bool, recovery: Bool) {
         self.name = name
         self.machine = VZVirtualMachine(configuration: configuration)
+        self.socketDevice = machine.socketDevices[0] as! VZVirtioSocketDevice
         self.display = display
         self.showWindow = showWindow
         self.recovery = recovery
@@ -45,6 +51,10 @@ final class Runner: NSObject, NSApplicationDelegate, NSWindowDelegate, VZVirtual
 
         if showWindow {
             makeWindow()
+            let listener = VZVirtioSocketListener()
+            listener.delegate = self
+            socketDevice.setSocketListener(listener, forPort: Agent.clipboardPort)
+            clipboardListener = listener
         }
 
         let options = VZMacOSVirtualMachineStartOptions()
@@ -74,21 +84,52 @@ final class Runner: NSObject, NSApplicationDelegate, NSWindowDelegate, VZVirtual
         fail(error)
     }
 
-    // First request asks the guest to shut down; a second request, or the timeout, powers it off.
+    // The guest agent reconnects after a reboot or restart, replacing any previous connection.
+    func listener(_ listener: VZVirtioSocketListener, shouldAcceptNewConnection connection: VZVirtioSocketConnection, from socketDevice: VZVirtioSocketDevice) -> Bool {
+        clipboardConnection?.close()
+        let sync = ClipboardSync(fileDescriptor: connection.fileDescriptor, pushesCurrent: true) { [weak self] in
+            connection.close()
+            if self?.clipboardConnection === connection {
+                self?.clipboardConnection = nil
+                self?.clipboardSync = nil
+            }
+        }
+        clipboardConnection = connection
+        clipboardSync = sync
+        sync.start()
+        return true
+    }
+
+    // First request asks the guest agent to shut down, falling back to the power button (which prompts in the guest)
+    // when the agent is unreachable; a second request, or the timeout, powers it off.
     private func requestStop() {
-        guard !stopRequested, machine.canRequestStop else {
+        guard !stopRequested else {
             forceStop()
             return
         }
         stopRequested = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + Runner.gracefulStopTimeout) { [weak self] in
+            self?.forceStop()
+        }
+        socketDevice.connect(toPort: Agent.shutdownPort) { [weak self] result in
+            switch result {
+            case .success(let connection):
+                self?.shutdownConnection = connection
+            case .failure:
+                self?.pressPowerButton()
+            }
+        }
+    }
+
+    private func pressPowerButton() {
+        guard machine.canRequestStop else {
+            forceStop()
+            return
+        }
         do {
             try machine.requestStop()
         } catch {
             forceStop()
-            return
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + Runner.gracefulStopTimeout) { [weak self] in
-            self?.forceStop()
         }
     }
 

@@ -53,6 +53,7 @@ enum Machine {
         configuration.pointingDevices = [VZMacTrackpadConfiguration(), VZUSBScreenCoordinatePointingDeviceConfiguration()]
         configuration.entropyDevices = [VZVirtioEntropyDeviceConfiguration()]
         configuration.memoryBalloonDevices = [VZVirtioTraditionalMemoryBalloonDeviceConfiguration()]
+        configuration.socketDevices = [VZVirtioSocketDeviceConfiguration()]
 
         if !shares.isEmpty {
             // The automount tag makes macOS guests mount every share under "/Volumes/My Shared Files/<name>".
