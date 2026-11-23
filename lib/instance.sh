@@ -81,6 +81,8 @@ ssh_into_vm() {
         done
     fi
 
+    # Remote shell's exit status is the user's last command, not a clod failure
+    local ssh_status=0
     ssh \
         -q \
         -tt \
@@ -97,7 +99,8 @@ ssh_into_vm() {
             "$(ssh_quote_env INITIAL_DIR "$initial_dir")" \
             "$(ssh_quote_env COMMAND "${COMMAND:-}")" \
             "COMMAND_ARGS_B64=$command_args_b64" \
-            zsh --login
+            zsh --login || ssh_status=$?
+    exit "$ssh_status"
 }
 
 vm_list() {
